@@ -172,6 +172,7 @@ textarea{min-height:140px;line-height:1.6;resize:vertical}
 .toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;z-index:30;font-size:16px}
 .back{display:inline-flex;align-items:center;gap:6px;color:var(--brand2);font-weight:700;margin-bottom:12px;min-height:44px}
 .cook .ing,.cook .step{font-size:1.15em}
+.seg{display:flex;gap:6px;background:rgba(255,255,255,.06);border-radius:16px;padding:5px}.seg button{flex:1;font:inherit;font-size:19px;font-weight:700;padding:12px 8px;border:0;border-radius:12px;background:transparent;color:inherit;cursor:pointer}.seg button.on{background:var(--acc,#e8b04a);color:#2a0d12}
 </style>
 </head>
 <body>
@@ -547,15 +548,21 @@ async function doPrint(list){const html=printHTML(list);const name=(list.length=
 const isLinkable=r=>!!r&&((r.seed||/^s\d+$/.test(r.id))||(r.fam&&r.fam.status==='approved'));
 const recipeLink=r=>APP_URL+'#r-'+r.id;
 function shareSheet(title,short,link,full){const m=document.createElement('div');m.className='modal';
-  const msg=link?`${short}\n${link}`:full;
-  m.innerHTML=`<div class="m"><h3 style="font-size:24px;margin-bottom:6px">שיתוף: ${esc(title)}</h3>${link?`<p class="note" style="margin:0 0 12px">נשלח קישור שפותח את זה ישר באפליקציה</p>`:`<p class="note" style="margin:0 0 12px">המתכון עוד לא אצל כל המשפחה, לכן נשלח כטקסט מלא</p>`}
-  <div class="f"><a class="btn ok" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${ICON.wa} שליחה בוואטסאפ</a>
-  <button class="btn" data-native>שיתוף לאפליקציה אחרת</button><button class="btn" data-copy>${link?'העתקת הקישור':'העתקת המתכון'}</button>
-  ${link&&full?`<button class="btn" data-full>שליחת המתכון המלא כטקסט</button>`:''}<button class="btn" data-n>סגירה</button></div></div>`;
-  document.body.append(m);m.onclick=async e=>{const b=e.target.closest('button');if(e.target===m||(b&&'n' in b.dataset)){m.remove();return}if(!b)return;
-    if('copy' in b.dataset){try{await navigator.clipboard.writeText(link||full);toast(link?'הקישור הועתק':'המתכון הועתק')}catch(err){toast('לא הצלחתי להעתיק')}}
-    else if('full' in b.dataset){window.open('https://wa.me/?text='+encodeURIComponent(full),'_blank')}
-    else if('native' in b.dataset){try{await navigator.share(link?{title,text:short,url:link}:{title,text:full})}catch(err){try{await navigator.clipboard.writeText(msg);toast('הועתק')}catch(e2){}}}}}
+  let mode=link?'link':'text';
+  const payload=()=>mode==='link'?`${short}\n${link}`:full;
+  const draw=()=>{m.innerHTML=`<div class="m"><h3 style="font-size:24px;margin-bottom:10px">שיתוף: ${esc(title)}</h3>
+  ${link&&full?`<div class="seg" role="tablist" aria-label="מה לשלוח"><button class="${mode==='link'?'on':''}" data-mode="link" aria-pressed="${mode==='link'}">קישור</button><button class="${mode==='text'?'on':''}" data-mode="text" aria-pressed="${mode==='text'}">טקסט בלבד</button></div>`:''}
+  <p class="note" style="margin:8px 0 12px">${mode==='link'?'נשלח קישור קצר. מי שלוחץ עליו — האפליקציה נפתחת לו ישר על זה.':(link?'נשלח המתכון המלא ככתוב, בלי קישור. מתאים גם למי שאין את האפליקציה.':'המתכון עוד לא אושר לכל המשפחה, לכן אפשר לשלוח אותו רק כטקסט מלא.')}</p>
+  <div class="f"><button class="btn ok" data-wa>${ICON.wa} ${mode==='link'?'שליחת הקישור בוואטסאפ':'שליחת הטקסט בוואטסאפ'}</button>
+  <button class="btn" data-native>${mode==='link'?'שיתוף הקישור לאפליקציה אחרת':'שיתוף הטקסט לאפליקציה אחרת'}</button>
+  <button class="btn" data-copy>${mode==='link'?'העתקת הקישור':'העתקת הטקסט'}</button><button class="btn" data-n>סגירה</button></div></div>`};
+  draw();document.body.append(m);
+  m.onclick=async e=>{const b=e.target.closest('button');if(e.target===m||(b&&'n' in b.dataset)){m.remove();return}if(!b)return;
+    if(b.dataset.mode){mode=b.dataset.mode;draw();return}
+    const txt=payload();
+    if('wa' in b.dataset){window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank')}
+    else if('copy' in b.dataset){try{await navigator.clipboard.writeText(mode==='link'?link:full);toast(mode==='link'?'הקישור הועתק':'הטקסט הועתק')}catch(err){toast('לא הצלחתי להעתיק')}}
+    else if('native' in b.dataset){try{await navigator.share(mode==='link'?{title,text:short,url:link}:{title,text:full})}catch(err){if(err&&err.name==='AbortError')return;try{await navigator.clipboard.writeText(txt);toast('הועתק')}catch(e2){}}}}}
 function shareMenu(r){const k=view.k||1,full=recipeText(r,k);
   shareSheet(r.title,`🍰 ${r.title} — מתוך "${settings.name}"`,isLinkable(r)?recipeLink(r):'',full)}
 function shareGroup(){let title,link,ids;
