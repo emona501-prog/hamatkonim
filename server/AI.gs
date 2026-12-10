@@ -62,3 +62,9 @@ function route3_(q) {
     return { ok: true, text };
   }
 }
+
+// להרצה ידנית פעם אחת מהעורך — מאשר לשרת לפנות ל-Gemini
+function authorize() {
+  UrlFetchApp.fetch("https://www.google.com");
+  PropertiesService.getScriptProperties().getProperty("GEMINI_KEY");
+}
