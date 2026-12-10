@@ -567,16 +567,16 @@ function salAsk(r,keys){if(!r||!keys.length)return;const k=view.k||1;
   m.innerHTML=`<div class="m"><h3 style="font-size:23px;margin-bottom:6px">${rows.length===1?'להכניס לסל חכם?':'להכניס לסל חכם?'}</h3>
   <p class="note" style="margin:0 0 10px">${rows.length===1?'המצרך':'המצרכים'} ייכנס למזכר "לא לשכוח" בסל חכם, וכשתפתח רשימת קניות הוא יזכיר לך. אפשר לתקן את השם לפני ששולחים.</p>
   <div>${rows.map((x,j)=>`<label class="salrow">${rows.length>1?`<input type="checkbox" checked data-j="${j}">`:''}<input type="text" value="${esc(x.n)}" data-n="${j}" aria-label="שם המוצר"></label><div class="note" style="margin:-4px 0 4px;font-size:14px">במתכון: ${esc(x.t)}</div>`).join('')}</div>
-  <div class="tools" style="margin:14px 0 0"><button class="btn ok" data-go>${ICON.cart} כן, להכניס לסל חכם</button><button class="btn" data-n2>לא עכשיו</button></div></div>`;
+  <div class="tools" style="margin:14px 0 0"><button class="btn ok" data-go>${ICON.cart} כן, להכניס ולפתוח את סל חכם</button><button class="btn" data-n2>לא עכשיו</button></div></div>`;
   document.body.append(m);
   m.onclick=e=>{const b=e.target.closest('button');if(e.target===m||(b&&'n2' in b.dataset)){m.remove();return}
     if(b&&'go' in b.dataset){const pick=rows.map((x,j)=>({x,j})).filter(({j})=>{const c=m.querySelector(`[data-j="${j}"]`);return !c||c.checked}).map(({x,j})=>({key:x.key,n:m.querySelector(`[data-n="${j}"]`).value.trim()})).filter(p=>p.n);
       if(!pick.length){toast('לא נבחר אף מצרך');return}
       const link=salSend(pick.map(p=>p.n),r.title);r.sal=r.sal||{};pick.forEach(p=>r.sal[p.key]=true);saveAll();m.remove();
-      const y=scrollY;rRecipe();scrollTo(0,y);salDone(pick.length,link)}}}
+      const y=scrollY;rRecipe();scrollTo(0,y);salDone(pick.length,link);try{window.open(link,'_blank')}catch(e){}}}}
 function salDone(n,link){const m=document.createElement('div');m.className='modal';
   m.innerHTML=`<div class="m"><h3 style="font-size:23px;margin-bottom:6px">${n===1?'נכנס לסל חכם ✓':n+' מצרכים נכנסו לסל חכם ✓'}</h3>
-  <p class="note" style="margin:0 0 12px">בפעם הבאה שתפתח את סל חכם הוא יזכיר לך. באייפון — לחיצה על "פתיחת סל חכם" מבטיחה שזה יגיע.</p>
+  <p class="note" style="margin:0 0 12px">סל חכם נפתח ומראה את המצרכים במזכר "לא לשכוח". אם הוא לא נפתח — לחצו כאן:</p>
   <div class="tools" style="margin:0"><a class="btn ok" href="${link}" target="_blank" rel="noopener">${ICON.cart} פתיחת סל חכם</a><button class="btn" data-n2>סגירה</button></div></div>`;
   document.body.append(m);m.onclick=e=>{const b=e.target.closest('a,button');if(e.target===m||b)setTimeout(()=>m.remove(),50)}}
 function shareSheet(title,short,link,full){const m=document.createElement('div');m.className='modal';
