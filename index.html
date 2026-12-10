@@ -131,6 +131,9 @@ details.orig summary{padding:14px 18px;font-weight:700;cursor:pointer;color:var(
 .sec>h3 span{margin-inline-start:auto;font:500 15px Heebo;background:#ffffff33;padding:3px 10px;border-radius:99px}
 .sec .in{padding:8px 16px 16px}
 .grp{font:400 21px "Secular One";color:var(--brand2);margin:14px 0 4px}
+.ingrow{display:flex;align-items:stretch;gap:6px;border-bottom:1px dashed var(--line)}.ingrow .ing{border-bottom:0;flex:1}
+.ingcart{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:58px;margin:6px 0;padding:4px 6px;border-radius:12px;border:2px solid var(--line);font:inherit;font-size:14px;font-weight:700;color:var(--soft);background:transparent;cursor:pointer}.ingcart svg{width:22px;height:22px}.ingcart.on{border-color:var(--mint);color:var(--mint)}
+.salrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}.salrow input[type=checkbox]{width:24px;height:24px;flex:none}.salrow input[type=text]{flex:1;font:inherit;font-size:19px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit}
 .ing{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:start;padding:10px 4px;border-bottom:1px dashed var(--line)}
 .ing:last-child{border:0}
 .box{flex:none;width:30px;height:30px;border-radius:9px;border:2.5px solid var(--soft);display:grid;place-items:center;margin-top:2px}
@@ -223,7 +226,7 @@ function customCats(){return famOn()?(settings.fam.cats||[]):(settings.customCat
 function refreshCats(){const all=[...BASE_CATS.filter(c=>c!=='אחר'),...customCats().filter(c=>!BASE_CATS.includes(c)),'אחר'];CATS.length=0;CATS.push(...all);refreshPrompts()}
 const inCat=(r,c)=>r.category===c||(r.tags||[]).includes(c);
 const art=(c,cls='ic')=>`<svg class="${cls}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${IC[theme(c)[1]]}</svg>`;
-const ICON={check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>',
+const ICON={cart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg>',check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>',
 cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
 edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
 wa:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>',
@@ -437,8 +440,8 @@ function rRecipe(){
   <button class="btn" data-share>${ICON.share} שיתוף</button><button class="btn" data-print>${ICON.print} הדפסה</button></div>
   <div class="${view.cook?'cook':''}">
   ${sec('s1','מצרכים',allIng.length?`יש ${haveN} מתוך ${allIng.length}`:'',allIng.length?`<p class="note" style="margin:6px 0 0">סמן כל מצרך שיש לך בבית</p><div class="prog"><i style="width:${allIng.length?haveN/allIng.length*100:0}%"></i></div>`+
-    r.ingredients.map((g,gi)=>(g.group?`<div class="grp">${esc(g.group)}</div>`:'')+g.items.map((t,i)=>`<button class="ing ${r.have[gi+'_'+i]?'have':''}" data-have="${gi}_${i}"><span class="box">${r.have[gi+'_'+i]?ICON.check:''}</span><span class="t">${esc(scale(t,k))}</span></button>`).join('')).join('')+
-    (miss.length&&haveN?`<div class="missing"><b>חסרים לך ${miss.length} מצרכים:</b><div>${miss.map(x=>esc(scale(x.t,k))).join(' · ')}</div><div class="tools" style="margin:10px 0 0"><a class="btn ok" href="https://wa.me/?text=${encodeURIComponent('🛒 לקנות בשביל '+r.title+':\n'+miss.map(x=>'• '+scale(x.t,k)).join('\n'))}" target="_blank" rel="noopener">${ICON.wa} שלח רשימה בוואטסאפ</a><button class="btn" data-addshop>הוסף לרשימת הקניות</button></div></div>`:'')+
+    r.ingredients.map((g,gi)=>(g.group?`<div class="grp">${esc(g.group)}</div>`:'')+g.items.map((t,i)=>`<div class="ingrow"><button class="ing ${r.have[gi+'_'+i]?'have':''}" data-have="${gi}_${i}"><span class="box">${r.have[gi+'_'+i]?ICON.check:''}</span><span class="t">${esc(scale(t,k))}</span></button>${r.have[gi+'_'+i]?'':`<button class="ingcart ${(r.sal||{})[gi+'_'+i]?'on':''}" data-miss="${gi}_${i}" aria-label="חסר לי – להכניס לסל חכם">${ICON.cart}<span>${(r.sal||{})[gi+'_'+i]?'בסל ✓':'חסר'}</span></button>`}</div>`).join('')).join('')+
+    (miss.length&&haveN?`<div class="missing"><b>חסרים לך ${miss.length} מצרכים:</b><div>${miss.map(x=>esc(scale(x.t,k))).join(' · ')}</div><div class="tools" style="margin:10px 0 0"><a class="btn ok" href="https://wa.me/?text=${encodeURIComponent('🛒 לקנות בשביל '+r.title+':\n'+miss.map(x=>'• '+scale(x.t,k)).join('\n'))}" target="_blank" rel="noopener">${ICON.wa} שלח רשימה בוואטסאפ</a><button class="btn" data-addshop>${ICON.cart} הוסף לרשימת הקניות של סל חכם</button></div></div>`:'')+
     (haveN===allIng.length?`<div class="missing" style="border-color:var(--mint)"><b>יש לך הכל! אפשר להתחיל 👏</b></div>`:'')+
     `<div class="tools" style="margin:12px 0 0"><button class="btn" data-allhave>סמן הכל</button><button class="btn" data-nohave>נקה סימונים</button></div>`:'<p class="note">אין מצרכים</p>')}
   ${r.steps.length?sec('s2','אופן ההכנה',stepsN+' שלבים',r.steps.map((g,gi)=>(g.group?`<div class="grp">${esc(g.group)}</div>`:'')+g.items.map((t,i)=>{n++;return `<button class="step ${r.done[gi+'_'+i]?'done':''}" data-done="${gi}_${i}"><span class="num">${r.done[gi+'_'+i]?ICON.check:n}</span><span>${esc(t)}</span></button>`}).join('')).join('')+'<p class="note">לחיצה על שלב מסמנת שסיימת אותו</p>'):''}
@@ -547,6 +550,35 @@ async function doPrint(list){const html=printHTML(list);const name=(list.length=
   setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('ההדפסה לא נתמכת כאן')}setTimeout(()=>f.remove(),60000)},500)}
 const isLinkable=r=>!!r&&((r.seed||/^s\d+$/.test(r.id))||(r.fam&&r.fam.status==='approved'));
 const recipeLink=r=>APP_URL+'#r-'+r.id;
+/* ---------- חיבור לסל חכם ---------- */
+const SAL_URL='https://emona501-prog.github.io/sal-chacham/',SAL_INBOX='chai_sal_inbox';
+function salName(t){let x=String(t||'').replace(/\([^)]*\)/g,' ').replace(/[\d½¼¾⅓⅔⅛.,\/\-–]+/g,' ');
+  const drop=/^(כוס|כוסות|כוסית|כף|כפות|כפית|כפיות|גרם|גר'?|ק"ג|קילו|ליטר|מ"ל|מל|חבילה|חבילות|שקית|שקיות|קופסה|קופסת|קופסאות|יחידה|יחידות|חצי|רבע|שליש|קורט|מעט|קצת|בערך|כ|של|עד|או|גביע|גביעים|פחית|מיכל|צנצנת|בקבוק|חתיכה|חתיכות|חבילת|שקית|שן|שיני|ביצים)$/;
+  let w=x.split(/\s+/).filter(Boolean);while(w.length&&drop.test(w[0])&&w[0]!=='ביצים')w.shift();
+  x=w.join(' ').replace(/\s+(מומס|מומסת|רכה|רך|מרוכך|מרוככת|קצוץ|קצוצה|קצוצים|מגורד|מגוררת|מנופה|מנופה|בטמפרטורת החדר|לקישוט|לציפוי|לפי הטעם).*$/,'');
+  return x.trim()||String(t||'').trim()}
+function salSend(items,from){const now=Date.now();const list=items.map(n=>({id:uid(),name:n,from,t:now}));
+  try{const cur=JSON.parse(localStorage.getItem(SAL_INBOX)||'[]');localStorage.setItem(SAL_INBOX,JSON.stringify(cur.concat(list).slice(-300)))}catch(e){}
+  const b64=btoa(unescape(encodeURIComponent(JSON.stringify({f:from,i:list.map(x=>[x.id,x.name])})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  return SAL_URL+'#memo='+b64}
+function salAsk(r,keys){if(!r||!keys.length)return;const k=view.k||1;
+  const rows=keys.map(key=>{const[gi,i]=key.split('_').map(Number);const t=r.ingredients[gi].items[i];return{key,t:scale(t,k),n:salName(t)}});
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="m"><h3 style="font-size:23px;margin-bottom:6px">${rows.length===1?'להכניס לסל חכם?':'להכניס לסל חכם?'}</h3>
+  <p class="note" style="margin:0 0 10px">${rows.length===1?'המצרך':'המצרכים'} ייכנס למזכר "לא לשכוח" בסל חכם, וכשתפתח רשימת קניות הוא יזכיר לך. אפשר לתקן את השם לפני ששולחים.</p>
+  <div>${rows.map((x,j)=>`<label class="salrow">${rows.length>1?`<input type="checkbox" checked data-j="${j}">`:''}<input type="text" value="${esc(x.n)}" data-n="${j}" aria-label="שם המוצר"></label><div class="note" style="margin:-4px 0 4px;font-size:14px">במתכון: ${esc(x.t)}</div>`).join('')}</div>
+  <div class="tools" style="margin:14px 0 0"><button class="btn ok" data-go>${ICON.cart} כן, להכניס לסל חכם</button><button class="btn" data-n2>לא עכשיו</button></div></div>`;
+  document.body.append(m);
+  m.onclick=e=>{const b=e.target.closest('button');if(e.target===m||(b&&'n2' in b.dataset)){m.remove();return}
+    if(b&&'go' in b.dataset){const pick=rows.map((x,j)=>({x,j})).filter(({j})=>{const c=m.querySelector(`[data-j="${j}"]`);return !c||c.checked}).map(({x,j})=>({key:x.key,n:m.querySelector(`[data-n="${j}"]`).value.trim()})).filter(p=>p.n);
+      if(!pick.length){toast('לא נבחר אף מצרך');return}
+      const link=salSend(pick.map(p=>p.n),r.title);r.sal=r.sal||{};pick.forEach(p=>r.sal[p.key]=true);saveAll();m.remove();
+      const y=scrollY;rRecipe();scrollTo(0,y);salDone(pick.length,link)}}}
+function salDone(n,link){const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="m"><h3 style="font-size:23px;margin-bottom:6px">${n===1?'נכנס לסל חכם ✓':n+' מצרכים נכנסו לסל חכם ✓'}</h3>
+  <p class="note" style="margin:0 0 12px">בפעם הבאה שתפתח את סל חכם הוא יזכיר לך. באייפון — לחיצה על "פתיחת סל חכם" מבטיחה שזה יגיע.</p>
+  <div class="tools" style="margin:0"><a class="btn ok" href="${link}" target="_blank" rel="noopener">${ICON.cart} פתיחת סל חכם</a><button class="btn" data-n2>סגירה</button></div></div>`;
+  document.body.append(m);m.onclick=e=>{const b=e.target.closest('a,button');if(e.target===m||b)setTimeout(()=>m.remove(),50)}}
 function shareSheet(title,short,link,full){const m=document.createElement('div');m.className='modal';
   let mode=link?'link':'text';
   const payload=()=>mode==='link'?`${short}\n${link}`:full;
@@ -767,7 +799,8 @@ document.addEventListener('click',async e=>{
   else if(d.have!==undefined){const r=recipes.find(x=>x.id===view.id);r.have[d.have]=!r.have[d.have];saveAll();const y=scrollY;rRecipe();scrollTo(0,y)}
   else if(d.done!==undefined){const r=recipes.find(x=>x.id===view.id);r.done[d.done]=!r.done[d.done];saveAll();const y=scrollY;rRecipe();scrollTo(0,y)}
   else if('allhave' in d||'nohave' in d){const r=recipes.find(x=>x.id===view.id);r.have={};if('allhave' in d)r.ingredients.forEach((g,gi)=>g.items.forEach((_,i)=>r.have[gi+'_'+i]=true));saveAll();const y=scrollY;rRecipe();scrollTo(0,y)}
-  else if('addshop' in d){const r=recipes.find(x=>x.id===view.id),k=view.k||1;settings.shop=settings.shop||[];r.ingredients.forEach((g,gi)=>g.items.forEach((it,i)=>{if(!r.have[gi+'_'+i])settings.shop.push({t:scale(it,k),from:r.title})}));saveSet();toast('נוסף לרשימת הקניות')}
+  else if('addshop' in d){const r=recipes.find(x=>x.id===view.id);const keys=[];r.ingredients.forEach((g,gi)=>g.items.forEach((it,i)=>{if(!r.have[gi+'_'+i])keys.push(gi+'_'+i)}));salAsk(r,keys)}
+  else if(d.miss!==undefined){const r=recipes.find(x=>x.id===view.id);salAsk(r,[d.miss])}
   else if('cook' in d){view.cook=!view.cook;if(view.cook){try{window._wl=await navigator.wakeLock.request('screen')}catch(err){}}else{try{window._wl&&window._wl.release()}catch(err){}}rRecipe()}
   else if('dish' in d)$('#dishIn').click();
   else if('share' in d)shareMenu(recipes.find(x=>x.id===view.id));
