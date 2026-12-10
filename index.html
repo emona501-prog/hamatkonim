@@ -88,6 +88,7 @@ details.orig summary{padding:14px 18px;font-weight:700;cursor:pointer;color:var(
 .rc .ph.art{position:relative}
 .favb.on{background:#fff4cc;border-color:var(--sun);color:#7a5600}
 .aibox{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.bshare{position:absolute;top:10px;inset-inline-end:10px;z-index:2;background:#fffe;color:#2a1418;border-radius:99px;padding:8px 14px;font:700 15px Heebo;display:flex;gap:6px;align-items:center}.bshare svg{width:18px;height:18px}
 .pendbar{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;background:var(--sun);color:#2a1418;font:700 18px Heebo;padding:14px 16px;border-radius:16px;margin-bottom:14px;text-align:start}
 .rc .pend{display:inline-block;background:var(--sun);color:#2a1418;font:700 13px Heebo;padding:2px 8px;border-radius:99px;margin-bottom:4px}
 .rc .by{display:block;color:var(--soft);font-size:13px}
@@ -407,13 +408,14 @@ function rBgList(){const b=settings.bgs||[];return b.length?`<div class="thumbs"
 function rHome(){
   const q=$('#q').value.trim();
   const used=['הכל',...favs().filter((f,i)=>i===0?f.ids.length:true).map(f=>'fav:'+f.id),...CATS.filter(c=>recipes.some(r=>inCat(r,c)))];
-  const chipName=c=>c.startsWith('fav:')?(c==='fav:fav'?'⭐ מועדפים':'📁 '+(favs().find(f=>'fav:'+f.id===c)||{name:''}).name):c;
-  let list=view.cat==='__pending'?recipes.filter(r=>r.fam&&r.fam.status==='pending'):recipes.filter(r=>(view.cat==='הכל'||(view.cat.startsWith('fav:')?inFolder(r,view.cat.slice(4)):inCat(r,view.cat)))&&!(r.fam&&r.fam.status==='rejected'&&!mine(r)));
+  if(view.cat==='__shared')used.splice(1,0,'__shared');
+  const chipName=c=>c==='__shared'?'🔗 '+(view.sharedName||'רשימה ששותפה'):c.startsWith('fav:')?(c==='fav:fav'?'⭐ מועדפים':'📁 '+(favs().find(f=>'fav:'+f.id===c)||{name:''}).name):c;
+  let list=view.cat==='__pending'?recipes.filter(r=>r.fam&&r.fam.status==='pending'):recipes.filter(r=>(view.cat==='הכל'||(view.cat==='__shared'?(view.shared||[]).includes(r.id):view.cat.startsWith('fav:')?inFolder(r,view.cat.slice(4)):inCat(r,view.cat)))&&!(r.fam&&r.fam.status==='rejected'&&!mine(r)));
   if(q)list=list.filter(r=>(r.title+' '+r.ingredients.flatMap(g=>g.items).join(' ')).includes(q));
   const pend=famOn()&&settings.fam.role==='admin'?recipes.filter(r=>r.fam&&r.fam.status==='pending').length:0;
   const bg=view.cat!=='הכל'&&CATBG[view.cat]&&!(settings.bgs||[]).length?CATBG[view.cat]:pickBg();
-  main.innerHTML=(!fixedFam()&&!famOn()&&!inClaude()&&server()&&!settings.hideJoin&&view.cat==='הכל'&&!q?`<div class="joinbar"><div><b>🔑 יש לכם קוד משפחה?</b><small>הקישו אותו וקבלו את כל המתכונים של המשפחה</small></div><button class="btn pri" data-fam="join">הקשת קוד</button><button class="x" data-hidejoin aria-label="סגירה">×</button></div>`:'')+(pend&&view.cat!=='__pending'?`<button class="pendbar" data-cat="__pending">🔔 ${pend} מתכונים מחכים לאישור שלך</button>`:'')+(view.cat==='__pending'?`<div class="pendbar" style="cursor:default">מתכונים שמחכים לאישור <button class="btn" data-cat="הכל">חזרה לכל המתכונים</button></div>`:'')+(bg&&!q&&view.cat!=='__pending'?`<div class="banner" style="background-image:url('${bg}')"><span>${view.cat==='הכל'?'מה מכינים היום?':esc(view.cat.startsWith('fav:')?chipName(view.cat):view.cat)}</span></div>`:'')+(recipes.length?`<div class="chips">${used.map(c=>`<button class="chip ${c===view.cat?'on':''}" data-cat="${esc(c)}">${esc(chipName(c))}</button>`).join('')}</div>`:'')+
-  (list.length?`<div class="grid">${list.map(card).join('')}</div><div class="tools" style="justify-content:center;margin-top:22px"><button class="btn" data-shareapp>${ICON.share} שיתוף האפליקציה</button></div>`:
+  main.innerHTML=(!fixedFam()&&!famOn()&&!inClaude()&&server()&&!settings.hideJoin&&view.cat==='הכל'&&!q?`<div class="joinbar"><div><b>🔑 יש לכם קוד משפחה?</b><small>הקישו אותו וקבלו את כל המתכונים של המשפחה</small></div><button class="btn pri" data-fam="join">הקשת קוד</button><button class="x" data-hidejoin aria-label="סגירה">×</button></div>`:'')+(pend&&view.cat!=='__pending'?`<button class="pendbar" data-cat="__pending">🔔 ${pend} מתכונים מחכים לאישור שלך</button>`:'')+(view.cat==='__pending'?`<div class="pendbar" style="cursor:default">מתכונים שמחכים לאישור <button class="btn" data-cat="הכל">חזרה לכל המתכונים</button></div>`:'')+(bg&&!q&&view.cat!=='__pending'?`<div class="banner" style="background-image:url('${bg}')"><span>${view.cat==='הכל'?'מה מכינים היום?':esc(view.cat.startsWith('fav:')||view.cat==='__shared'?chipName(view.cat):view.cat)}</span>${view.cat!=='הכל'?`<button class="bshare" data-sharegroup aria-label="שיתוף">${ICON.share} שיתוף</button>`:''}</div>`:'')+(recipes.length?`<div class="chips">${used.map(c=>`<button class="chip ${c===view.cat?'on':''}" data-cat="${esc(c)}">${esc(chipName(c))}</button>`).join('')}</div>`:'')+
+  (view.cat==='__shared'?`<div class="tools" style="margin:0 0 12px"><button class="btn pri" data-savelist>📁 שמירה כתיקייה שלי</button></div>`:'')+(list.length?`<div class="grid">${list.map(card).join('')}</div><div class="tools" style="justify-content:center;margin-top:22px"><button class="btn" data-shareapp>${ICON.share} שיתוף האפליקציה</button></div>`:
   `<div class="empty"><svg viewBox="0 0 120 120"><ellipse cx="60" cy="100" rx="44" ry="8" fill="currentColor" opacity=".15"/><rect x="22" y="48" width="76" height="46" rx="10" fill="#b3203f"/><rect x="22" y="48" width="76" height="14" rx="7" fill="#f4b400"/><path d="M40 48c0-14 8-22 20-22s20 8 20 22" fill="none" stroke="#e0567a" stroke-width="6"/><circle cx="60" cy="24" r="6" fill="#f4b400"/></svg><h2 style="font-size:26px;color:var(--ink)">${q?'לא נמצא מתכון':'עדיין אין מתכונים'}</h2><p>${q?'נסה מילה אחרת':'לחץ על "מתכון חדש" וצלם את המתכון — המערכת תסדר אותו לבד'}</p></div>`);
 }
 
@@ -542,11 +544,38 @@ async function doPrint(list){const html=printHTML(list);const name=(list.length=
   if(dl){try{await dl.save({filename:name,data:html});toast('נשמר קובץ — פתח אותו ובחר הדפסה')}catch(e){toast('השמירה בוטלה')}return}
   const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';document.body.append(f);f.contentDocument.open();f.contentDocument.write(html.replace(/<script>[\s\S]*?<\/script>/,''));f.contentDocument.close();
   setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('ההדפסה לא נתמכת כאן')}setTimeout(()=>f.remove(),60000)},500)}
-function shareMenu(r){const k=view.k||1,txt=recipeText(r,k);const m=document.createElement('div');m.className='modal';
-  m.innerHTML=`<div class="m"><h3 style="font-size:24px;margin-bottom:14px">שיתוף: ${esc(r.title)}</h3><div class="f"><a class="btn ok" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">${ICON.wa} שליחה בוואטסאפ</a><button class="btn" data-copy>העתקת המתכון</button><button class="btn" data-native>שיתוף לאפליקציה אחרת</button><button class="btn" data-n>סגירה</button></div></div>`;
-  document.body.append(m);m.onclick=async e=>{if(e.target===m||e.target.closest('[data-n]'))m.remove();
-    else if(e.target.closest('[data-copy]')){try{await navigator.clipboard.writeText(txt);toast('המתכון הועתק')}catch(err){toast('לא הצלחתי להעתיק')}}
-    else if(e.target.closest('[data-native]')){try{await navigator.share({title:r.title,text:txt})}catch(err){try{await navigator.clipboard.writeText(txt);toast('השיתוף לא זמין כאן — המתכון הועתק')}catch(e2){toast('השיתוף לא זמין כאן')}}}}}
+const isLinkable=r=>!!r&&((r.seed||/^s\d+$/.test(r.id))||(r.fam&&r.fam.status==='approved'));
+const recipeLink=r=>APP_URL+'#r-'+r.id;
+function shareSheet(title,short,link,full){const m=document.createElement('div');m.className='modal';
+  const msg=link?`${short}\n${link}`:full;
+  m.innerHTML=`<div class="m"><h3 style="font-size:24px;margin-bottom:6px">שיתוף: ${esc(title)}</h3>${link?`<p class="note" style="margin:0 0 12px">נשלח קישור שפותח את זה ישר באפליקציה</p>`:`<p class="note" style="margin:0 0 12px">המתכון עוד לא אצל כל המשפחה, לכן נשלח כטקסט מלא</p>`}
+  <div class="f"><a class="btn ok" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${ICON.wa} שליחה בוואטסאפ</a>
+  <button class="btn" data-native>שיתוף לאפליקציה אחרת</button><button class="btn" data-copy>${link?'העתקת הקישור':'העתקת המתכון'}</button>
+  ${link&&full?`<button class="btn" data-full>שליחת המתכון המלא כטקסט</button>`:''}<button class="btn" data-n>סגירה</button></div></div>`;
+  document.body.append(m);m.onclick=async e=>{const b=e.target.closest('button');if(e.target===m||(b&&'n' in b.dataset)){m.remove();return}if(!b)return;
+    if('copy' in b.dataset){try{await navigator.clipboard.writeText(link||full);toast(link?'הקישור הועתק':'המתכון הועתק')}catch(err){toast('לא הצלחתי להעתיק')}}
+    else if('full' in b.dataset){window.open('https://wa.me/?text='+encodeURIComponent(full),'_blank')}
+    else if('native' in b.dataset){try{await navigator.share(link?{title,text:short,url:link}:{title,text:full})}catch(err){try{await navigator.clipboard.writeText(msg);toast('הועתק')}catch(e2){}}}}}
+function shareMenu(r){const k=view.k||1,full=recipeText(r,k);
+  shareSheet(r.title,`🍰 ${r.title} — מתוך "${settings.name}"`,isLinkable(r)?recipeLink(r):'',full)}
+function shareGroup(){let title,link,ids;
+  if(view.cat.startsWith('fav:')){const f=favs().find(x=>'fav:'+x.id===view.cat);ids=f.ids.filter(id=>isLinkable(recipes.find(r=>r.id===id)));title=(f.id==='fav'?'המועדפים שלי':f.name);link=ids.length?APP_URL+'#l-'+ids.join('.')+'~'+encodeURIComponent(title):''}
+  else if(view.cat==='__shared'){ids=view.shared||[];title=view.sharedName||'רשימת מתכונים';link=APP_URL+'#l-'+ids.join('.')+'~'+encodeURIComponent(title)}
+  else{title=view.cat;link=APP_URL+'#c-'+encodeURIComponent(view.cat)}
+  if(!link){toast('אין בתיקייה מתכונים משפחתיים לשתף');return}
+  const n=ids?ids.length:recipes.filter(r=>inCat(r,view.cat)).length;
+  shareSheet(title,`📚 ${title} — ${n} מתכונים מתוך "${settings.name}"`,link,'')}
+let hashTries=0;
+function openFromHash(){const h=decodeURIComponent(location.hash||'');let m;
+  if(m=h.match(/^#r-(\w+)$/)){const r=recipes.find(x=>x.id===m[1]);
+    if(r){$('#splash').hidden=true;history.replaceState(null,'',location.pathname);go({v:'recipe',id:r.id,k:1});return}
+    if(hashTries++<8){setTimeout(openFromHash,1500);return}
+    history.replaceState(null,'',location.pathname);toast('המתכון לא נמצא — אולי הוא עוד לא אושר')}
+  else if(m=h.match(/^#c-(.+)$/)){$('#splash').hidden=true;history.replaceState(null,'',location.pathname);view.cat=m[1];go({v:'home'})}
+  else if(m=h.match(/^#l-([\w.]+)(?:~(.*))?$/)){const ids=m[1].split('.').filter(Boolean);
+    if(!ids.every(id=>recipes.some(r=>r.id===id))&&hashTries++<8){setTimeout(openFromHash,1500);return}
+    $('#splash').hidden=true;history.replaceState(null,'',location.pathname);go({v:'home',cat:'__shared',shared:ids,sharedName:m[2]||'רשימת מתכונים'})}}
+window.addEventListener('hashchange',()=>{hashTries=0;openFromHash()});
 
 /* ---------- timers ---------- */
 const APP_URL='https://emona501-prog.github.io/hamatkonim/';
@@ -764,6 +793,8 @@ document.addEventListener('click',async e=>{
   else if(d.delcat!==undefined){const cc=customCats();if(await ask(`למחוק את הקטגוריה "${cc[+d.delcat]}"? המתכונים עצמם לא יימחקו.`,'מחיקה'))saveCats(cc.filter((_,i)=>i!==+d.delcat))}
   else if('setkey' in d||'delkey' in d){const k='setkey' in d?$('#srvkey').value.trim():'';if('setkey' in d&&!k){toast('הדבק מפתח');return}if('delkey' in d&&!await ask('להסיר את מפתח הפענוח מהשרת?','הסרה'))return;try{const j=await api('setKey',{key:k});settings.fam.hasAi=j.hasAi;saveSet();toast(j.hasAi?'נשמר בשרת ✓ — עכשיו כל המשפחה יכולה לפענח צילומים':'הוסר');rSettings()}catch(err){toast(err.message)}}
   else if('adminout' in d){if(await ask('לצאת ממצב מנהל בטלפון הזה?','יציאה')){settings.fam=null;saveSet();await autoView();rSettings()}}
+  else if('sharegroup' in d)shareGroup();
+  else if(d.savelist!==undefined){favs().push({id:uid(),name:view.sharedName||'רשימה ששותפה',ids:(view.shared||[]).slice()});saveSet();toast('נשמר כתיקייה ✓');view.cat='fav:'+favs()[favs().length-1].id;rHome()}
   else if('fav' in d){const r=recipes.find(x=>x.id===view.id);toggleFav(r);const y=scrollY;rRecipe();scrollTo(0,y)}
   else if('folder' in d)folderModal(recipes.find(x=>x.id===view.id));
   else if('nf2' in d){const v=$('#nf2').value.trim().slice(0,30);if(!v)return;favs().push({id:uid(),name:v,ids:[]});saveSet();rSettings()}
@@ -916,6 +947,7 @@ const SEED=[
   setTitle();go({v:'home'});showSplash();
   if(/^#join-[A-Z0-9]+$/i.test(location.hash)){pendingJoin=location.hash.slice(6).toUpperCase();history.replaceState(null,'',location.pathname);if(!famOn())setTimeout(()=>famAct('join'),1200)}
   if(fixedFam()&&!famOn())autoView();else syncFam();
+  if(location.hash)openFromHash();
   if(!window.claude&&'serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
   initSample().then(()=>{if(view.v==='add'||view.v==='settings')render()});
 })();
