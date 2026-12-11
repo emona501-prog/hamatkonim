@@ -39,7 +39,7 @@ function route3_(q) {
   if (a === 'setKey') {
     if (!admin) fail_('רק מנהלים יכולים לשמור מפתח');
     const k = String(q.key || '').trim();
-    if (k && !/^AIza[\w-]{20,}$/.test(k)) fail_('המפתח לא נראה תקין (צריך להתחיל ב-AIza)');
+    if (k && !/^[\w.-]{20,}$/.test(k)) fail_('המפתח לא נראה תקין — העתיקו אותו שוב במלואו');
     if (k) PropertiesService.getScriptProperties().setProperty('GEMINI_KEY', k);
     else PropertiesService.getScriptProperties().deleteProperty('GEMINI_KEY');
     return { ok: true, hasAi: !!k };
