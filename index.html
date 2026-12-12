@@ -521,6 +521,7 @@ function rSettings(){
   ${famSection()}
   ${catsSection()}
   ${foldersSection()}
+  ${sec('s9','חיבור לסל חכם','',`<p class="note">מכניסים כאן את <b>קוד החשבון המשותף</b> מאפליקציית סל חכם (שם: הגדרות ← חשבון משותף). מעכשיו כל מצרך שמסמנים "חסר" נכנס ישר למזכר של סל חכם – גם באייפון, וגם לטלפון של מי שמחובר איתכם.</p><div class="f"><input type="text" id="salc" dir="ltr" style="letter-spacing:2px;text-align:center" placeholder="XXXXXXXXXX" value="${esc(settings.salCode||'')}"><div class="tools" style="margin:0"><button type="button" class="btn ok" data-salcode>שמירה</button>${settings.salCode?'<button type="button" class="btn" data-salcodeoff>ניתוק</button>':''}</div></div>`)}
   ${sec('s1','שיתוף האפליקציה','',`<p class="note">שלחו לחברים ולמשפחה קישור לאפליקציה.</p><div class="tools"><button type="button" class="btn ok" data-shareapp>${ICON.share} שיתוף האפליקציה</button></div>`)}
   ${sec('s3','טיימר — איך להתריע','',`<p class="note">כשהטיימר מסתיים:</p>${[['vib','רטט'],['sound','צליל'],['full','הודעה על כל המסך'],['top','הודעה קטנה למעלה']].map(([k,l])=>`<button type="button" class="ing opt ${A[k]?'have':''}" data-alert="${k}"><span class="box">${A[k]?ICON.check:''}</span><span class="t">${l}</span></button>`).join('')}<p style="margin:12px 0 4px"><b>סוג הצליל:</b></p><div class="chips" style="flex-wrap:wrap">${Object.entries(SOUNDS).map(([k,l])=>`<button type="button" class="chip ${(settings.alarmSound||'alarm')===k?'on':''}" data-snd="${k}">${l}</button>`).join('')}</div><div class="tools" style="margin-top:10px"><button type="button" class="btn" data-testalarm>ניסיון התראה</button>${'Notification' in window&&!window.claude?`<button type="button" class="btn" data-notif>${typeof Notification!=='undefined'&&Notification.permission==='granted'?'התראות מערכת מופעלות ✓':'הפעלת התראות מערכת'}</button>`:''}</div><p class="note">💡 עוצמת הצליל נקבעת לפי <b>עוצמת המדיה</b> בטלפון (לא הצלצול) — מגבירים בכפתורי הווליום כשהאפליקציה פתוחה. רטט עובד באנדרואיד (באייפון לא). כדי שהטיימר יצלצל בזמן, השאירו את האפליקציה פתוחה — המסך יישאר דלוק בזמן שטיימר רץ.</p>`)}
   <form class="f" id="stf">
@@ -552,12 +553,23 @@ const isLinkable=r=>!!r&&((r.seed||/^s\d+$/.test(r.id))||(r.fam&&r.fam.status===
 const recipeLink=r=>APP_URL+'#r-'+r.id;
 /* ---------- חיבור לסל חכם ---------- */
 const SAL_URL='https://emona501-prog.github.io/sal-chacham/',SAL_INBOX='chai_sal_inbox';
+const SAL_SYNC='https://script.google.com/macros/s/AKfycbwqSmEeN97v537qYoUtxgf_QeKi45abSwOuSLvyc_2Yn4DZ_zJZseLJ5LTsfEW573X8rA/exec';
+const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const salCode=()=>String(settings.salCode||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+// שליחה ישירה לחשבון המשותף של סל חכם (עובד גם באייפון, וגם לטלפון של בן/בת הזוג)
+async function salPush(list){const code=salCode();if(!code)return false;
+  const call=q=>fetch(SAL_SYNC,{method:'POST',body:JSON.stringify(q)}).then(r=>r.json());
+  let g=await call({a:'get',code,have:0});if(!g.ok)throw new Error(g.err);
+  for(let i=0;i<5;i++){const d=JSON.parse(g.data||'{}');d.inbox=(d.inbox||[]).concat(list.map(x=>({id:x.id,name:x.name,from:x.from,t:x.t}))).slice(-200);
+    const p=await call({a:'put',code,base:g.rev,data:JSON.stringify(d)});if(p.ok)return true;if(p.err!=='conflict')throw new Error(p.err);g={ok:true,rev:p.rev,data:p.data}}
+  return false}
 function salName(t){let x=String(t||'').replace(/\([^)]*\)/g,' ').replace(/[\d½¼¾⅓⅔⅛.,\/\-–]+/g,' ');
   const drop=/^(כוס|כוסות|כוסית|כף|כפות|כפית|כפיות|גרם|גר'?|ק"ג|קילו|ליטר|מ"ל|מל|חבילה|חבילות|שקית|שקיות|קופסה|קופסת|קופסאות|יחידה|יחידות|חצי|רבע|שליש|קורט|מעט|קצת|בערך|כ|של|עד|או|גביע|גביעים|פחית|מיכל|צנצנת|בקבוק|חתיכה|חתיכות|חבילת|שקית|שן|שיני|ביצים)$/;
   let w=x.split(/\s+/).filter(Boolean);while(w.length&&drop.test(w[0])&&w[0]!=='ביצים')w.shift();
   x=w.join(' ').replace(/\s+(גדוש|גדושה|גדושות|גדושים|שטוחה|שטוחות|מלאה|מלאות|מומס|מומסת|רכה|רך|מרוכך|מרוככת|קצוץ|קצוצה|קצוצים|מגורד|מגוררת|מנופה|מנופה|בטמפרטורת החדר|לקישוט|לציפוי|לפי הטעם).*$/,'');
   return x.trim()||String(t||'').trim()}
-function salSend(items,from){const now=Date.now();const list=items.map(n=>({id:uid(),name:n,from,t:now}));
+let salLast=[];
+function salSend(items,from){const now=Date.now();const list=items.map(n=>({id:uid(),name:n,from,t:now}));salLast=list;
   try{const cur=JSON.parse(localStorage.getItem(SAL_INBOX)||'[]');localStorage.setItem(SAL_INBOX,JSON.stringify(cur.concat(list).slice(-300)))}catch(e){}
   const b64=btoa(unescape(encodeURIComponent(JSON.stringify({f:from,i:list.map(x=>[x.id,x.name])})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   return SAL_URL+'#memo='+b64}
@@ -573,7 +585,9 @@ function salAsk(r,keys){if(!r||!keys.length)return;const k=view.k||1;
     if(b&&'go' in b.dataset){const pick=rows.map((x,j)=>({x,j})).filter(({j})=>{const c=m.querySelector(`[data-j="${j}"]`);return !c||c.checked}).map(({x,j})=>({key:x.key,n:m.querySelector(`[data-n="${j}"]`).value.trim()})).filter(p=>p.n);
       if(!pick.length){toast('לא נבחר אף מצרך');return}
       const link=salSend(pick.map(p=>p.n),r.title);r.sal=r.sal||{};pick.forEach(p=>r.sal[p.key]=true);saveAll();m.remove();
-      const y=scrollY;rRecipe();scrollTo(0,y);salDone(pick.length,link);try{window.open(link,'_blank')}catch(e){}}}}
+      const y=scrollY;rRecipe();scrollTo(0,y);
+      if(salCode()){toast('שולח לסל חכם...');salPush(salLast).then(ok=>salDone(pick.length,link,ok?'sync':'fail')).catch(()=>salDone(pick.length,link,'fail'));return}
+      salDone(pick.length,link,IS_IOS?'ios':'');if(!IS_IOS){try{window.open(link,'_blank')}catch(e){}}}}}
 function salMark(r,key,on){r.sal=r.sal||{};if(on)r.sal[key]=true;else delete r.sal[key];saveAll();const y=scrollY;rRecipe();scrollTo(0,y)}
 function salMenu(r,key,long){const on=!!(r.sal||{})[key];const[gi,i]=key.split('_').map(Number);const name=salName(r.ingredients[gi].items[i]);
   const m=document.createElement('div');m.className='modal';
@@ -587,10 +601,14 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest('.ingcart')
   lpT=setTimeout(()=>{lpFired=true;try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}const r=recipes.find(x=>x.id===view.id);if(r)salMenu(r,b.dataset.miss,true)},550)});
 ['pointerup','pointercancel','pointerleave','scroll'].forEach(ev=>document.addEventListener(ev,()=>clearTimeout(lpT),true));
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.ingcart'))e.preventDefault()});
-function salDone(n,link){const m=document.createElement('div');m.className='modal';
-  m.innerHTML=`<div class="m"><h3 style="font-size:23px;margin-bottom:6px">${n===1?'נכנס לסל חכם ✓':n+' מצרכים נכנסו לסל חכם ✓'}</h3>
-  <p class="note" style="margin:0 0 12px">סל חכם נפתח ומראה את המצרכים במזכר "לא לשכוח". אם הוא לא נפתח — לחצו כאן:</p>
-  <div class="tools" style="margin:0"><a class="btn ok" href="${link}" target="_blank" rel="noopener">${ICON.cart} פתיחת סל חכם</a><button class="btn" data-n2>סגירה</button></div></div>`;
+function salDone(n,link,mode){const m=document.createElement('div');m.className='modal';
+  const t=n===1?'נכנס לסל חכם ✓':n+' מצרכים נכנסו לסל חכם ✓';
+  const body=mode==='sync'?`<p class="note" style="margin:0 0 12px">${n===1?'המצרך נשלח':'המצרכים נשלחו'} לחשבון המשותף של סל חכם. בפתיחה הבאה של סל חכם – בטלפון הזה וגם אצל מי שמחובר איתך – ${n===1?'הוא יופיע':'הם יופיעו'} במזכר "לא לשכוח".</p><div class="tools" style="margin:0"><button class="btn ok" data-n2>מעולה</button></div>`
+   :mode==='fail'?`<p class="note" style="margin:0 0 12px">לא הצלחתי להגיע לחשבון המשותף (אולי אין אינטרנט, או שהקוד בהגדרות לא נכון). אפשר לפתוח את סל חכם בקישור:</p><div class="tools" style="margin:0"><a class="btn ok" href="${link}" target="_blank" rel="noopener">${ICON.cart} פתיחת סל חכם</a><button class="btn" data-n2>סגירה</button></div>`
+   :mode==='ios'?`<p class="note" style="margin:0 0 12px">באייפון קישור בין אפליקציות נפתח בדפדפן ולא באפליקציה. כדי שהמצרכים ייכנסו ישר לסל חכם: בהגדרות כאן ← <b>"חיבור לסל חכם"</b> מדביקים פעם אחת את קוד החשבון המשותף מסל חכם.</p><div class="tools" style="margin:0"><button class="btn ok" data-gosal>לחיבור עכשיו</button><a class="btn" href="${link}" target="_blank" rel="noopener">פתיחה בדפדפן</a></div>`
+   :`<p class="note" style="margin:0 0 12px">סל חכם נפתח ומראה את המצרכים במזכר "לא לשכוח". אם הוא לא נפתח — לחצו כאן:</p><div class="tools" style="margin:0"><a class="btn ok" href="${link}" target="_blank" rel="noopener">${ICON.cart} פתיחת סל חכם</a><button class="btn" data-n2>סגירה</button></div>`;
+  m.innerHTML=`<div class="m"><h3 style="font-size:23px;margin-bottom:6px">${mode==='fail'?'לא נשלח לחשבון המשותף':t}</h3>${body}</div>`;
+  m.addEventListener('click',e=>{if(e.target.closest('[data-gosal]')){m.remove();go({v:'settings'});setTimeout(()=>{const el=$('#salc');if(el){el.closest('details')?.setAttribute('open','');el.scrollIntoView({block:'center'});el.focus()}},250)}});
   document.body.append(m);m.onclick=e=>{const b=e.target.closest('a,button');if(e.target===m||b)setTimeout(()=>m.remove(),50)}}
 function shareSheet(title,short,link,full){const m=document.createElement('div');m.className='modal';
   let mode=link?'link':'text';
@@ -860,6 +878,9 @@ document.addEventListener('click',async e=>{
   else if('fammembers' in d)famMembers();
   else if('famupload' in d)famUploadAll();
   else if('famleave' in d){if(await ask('לצאת מהמשפחה? המתכונים המשפחתיים יוסרו מהטלפון הזה.','יציאה')){recipes=recipes.filter(r=>!r.fam);settings.fam=null;saveSet();saveAll();rSettings()}}
+  else if('salcode' in d){const v=$('#salc').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(v.length<8){toast('הקוד לא תקין');return}
+    toast('בודק את הקוד...');fetch(SAL_SYNC,{method:'POST',body:JSON.stringify({a:'get',code:v,have:-1})}).then(r=>r.json()).then(j=>{if(!j.ok){toast(j.err==='nf'?'לא נמצא חשבון עם הקוד הזה':'שגיאה – נסו שוב');return}settings.salCode=v;saveSet();toast('מחובר לסל חכם');rSettings()}).catch(()=>toast('אין חיבור לאינטרנט'))}
+  else if('salcodeoff' in d){settings.salCode='';saveSet();toast('נותק');rSettings()}
   else if('savesrv' in d){settings.server=$('#srv').value.trim();saveSet();toast('נשמר');rSettings()}
   else if('approve' in d||'reject' in d){const r=recipes.find(x=>x.id===view.id);try{await api('approve' in d?'approve':'reject',{id:r.id});toast('approve' in d?'אושר ✓ — עכשיו כולם רואים אותו':'נדחה');await syncFam();go({v:'approve' in d?'recipe':'home',id:r.id})}catch(err){toast(err.message)}}
   else if('cardstyle' in d){settings.cardStyle=d.cardstyle;saveSet();rSettings()}
